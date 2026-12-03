@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatisticScope.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-security</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.common.statistic.domain.model</a> &gt; <span class="el_source">StatisticScope.java</span></div><h1>StatisticScope.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.common.statistic.domain.model;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Institution and program an actor is attached to, each one only provided when it is unique.
+ *
+ * @param institutionId the single institution of the actor, null when none or several
+ * @param programId the single program of the actor, null when none or several
+ */
+<span class="nc" id="L13">public record StatisticScope(UUID institutionId, UUID programId) {</span>
+
+  public static StatisticScope empty() {
+<span class="nc" id="L16">    return new StatisticScope(null, null);</span>
+  }
+
+  public Map&lt;String, Object&gt; toMetadata() {
+<span class="nc" id="L20">    Map&lt;String, Object&gt; metadata = new HashMap&lt;&gt;();</span>
+<span class="nc bnc" id="L21" title="All 2 branches missed.">    if (institutionId != null) {</span>
+<span class="nc" id="L22">      metadata.put(StatisticEventMetadataKeys.INSTITUTION_ID, institutionId.toString());</span>
+    }
+<span class="nc bnc" id="L24" title="All 2 branches missed.">    if (programId != null) {</span>
+<span class="nc" id="L25">      metadata.put(StatisticEventMetadataKeys.PROGRAM_ID, programId.toString());</span>
+    }
+<span class="nc" id="L27">    return metadata;</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

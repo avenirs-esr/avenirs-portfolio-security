@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>StatisticEventCreationRequest.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-security</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.common.statistic.application.adapter.request</a> &gt; <span class="el_source">StatisticEventCreationRequest.java</span></div><h1>StatisticEventCreationRequest.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.common.statistic.application.adapter.request;
+
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.StatisticEventPayload;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.StatisticScope;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
+import fr.avenirsesr.portfolio.common.statistic.domain.service.StatisticActorIdGenerator;
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+/** Body of {@code POST /statistics/events}, shared by the statistics service and its emitters. */
+@Schema(requiredProperties = {&quot;eventType&quot;, &quot;actorId&quot;, &quot;actorCategory&quot;, &quot;occurredAt&quot;})
+<span class="nc" id="L16">public record StatisticEventCreationRequest(</span>
+    @Schema(description = &quot;Optional emitter-side id making the recording idempotent&quot;) UUID eventId,
+    @Schema(ref = &quot;#/components/schemas/EStatisticEventType&quot;) EStatisticEventType eventType,
+    @Schema(
+            description =
+                &quot;Pseudonymized id of the actor (HMAC-SHA256 of its eppn), 64 characters at most&quot;,
+            maxLength = StatisticActorIdGenerator.ACTOR_ID_LENGTH)
+        String actorId,
+    @Schema(ref = &quot;#/components/schemas/EUserCategory&quot;) EUserCategory actorCategory,
+    Instant occurredAt,
+    @Schema(description = &quot;Optional kind of the target of the action (xAPI object), e.g. ACTIVITY&quot;)
+        String objectType,
+    @Schema(description = &quot;Optional identifier of the target of the action (xAPI object)&quot;)
+        UUID objectId,
+    @Schema(
+            description =
+                &quot;Optional, limited complementary data. The institutionId and programId keys are&quot;
+                    + &quot; provided only when the action is attached to an institution or a program&quot;)
+        Map&lt;String, Object&gt; metadata) {
+
+  public static StatisticEventCreationRequest of(String actorId, StatisticEventPayload payload) {
+<span class="nc" id="L37">    return new StatisticEventCreationRequest(</span>
+<span class="nc" id="L38">        payload.eventId(),</span>
+<span class="nc" id="L39">        payload.eventType(),</span>
+        actorId,
+<span class="nc" id="L41">        payload.actorCategory(),</span>
+<span class="nc" id="L42">        payload.occurredAt(),</span>
+<span class="nc" id="L43">        payload.objectType(),</span>
+<span class="nc" id="L44">        payload.objectId(),</span>
+<span class="nc" id="L45">        payload.metadata());</span>
+  }
+
+  public StatisticEventCreationRequest withScope(StatisticScope scope) {
+    Map&lt;String, Object&gt; scopedMetadata =
+<span class="nc bnc" id="L50" title="All 2 branches missed.">        metadata == null ? new HashMap&lt;&gt;() : new HashMap&lt;&gt;(metadata);</span>
+<span class="nc" id="L51">    scopedMetadata.putAll(scope.toMetadata());</span>
+<span class="nc" id="L52">    return new StatisticEventCreationRequest(</span>
+        eventId,
+        eventType,
+        actorId,
+        actorCategory,
+        occurredAt,
+        objectType,
+        objectId,
+        scopedMetadata);
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
