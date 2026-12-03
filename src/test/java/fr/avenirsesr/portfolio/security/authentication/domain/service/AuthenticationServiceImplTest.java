@@ -4,6 +4,9 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.StatisticEventPayload;
+import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
+import fr.avenirsesr.portfolio.common.statistic.domain.port.output.StatisticEventPublisher;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
 import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
 import fr.avenirsesr.portfolio.security.authentication.domain.exception.UnauthenticatedSessionException;
@@ -16,14 +19,18 @@ import fr.avenirsesr.portfolio.security.authentication.domain.port.input.OidcSer
 import fr.avenirsesr.portfolio.security.authentication.domain.port.output.AuthContextSigningPort;
 import fr.avenirsesr.portfolio.security.authentication.domain.port.output.AuthorizationsPort;
 import fr.avenirsesr.portfolio.security.principal.domain.model.Principal;
+import fr.avenirsesr.portfolio.security.principal.domain.port.input.PrincipalService;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -40,10 +47,13 @@ class AuthenticationServiceImplTest {
   private static final String REFRESH_TOKEN = "refresh-token";
   private static final String ID_TOKEN = "id-token";
   private static final String LOGIN = "gribonvald";
+  private static final String EPPN = "gribonvald@univ.fr";
 
   @Mock private OidcService oidcService;
   @Mock private AuthContextSigningPort authContextSigningPort;
   @Mock private AuthorizationsPort authorizationsPort;
+  @Mock private PrincipalService principalService;
+  @Mock private StatisticEventPublisher statisticEventPublisher;
 
   @InjectMocks private AuthenticationServiceImpl service;
 
@@ -91,10 +101,14 @@ class AuthenticationServiceImplTest {
 
       @BeforeEach
       void setupWhen() {
-        BddLogger.when("creating session from authorization code");
+        BddLogger.when("creating session from authorization code of a student and staff");
 
         when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
             .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, true, LOGIN));
+        when(principalService.getPrincipalByLogin(LOGIN))
+            .thenReturn(Optional.of(principal(EUserCategory.STUDENT, EUserCategory.STAFF)));
 
         before = Instant.now();
         result = service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
@@ -113,7 +127,88 @@ class AuthenticationServiceImplTest {
         assertFalse(result.accessTokenExpiresAt().isAfter(after.plusSeconds(3600)));
 
         verify(oidcService).exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER);
+        verify(oidcService).introspectAccessToken(ACCESS_TOKEN);
         verifyNoMoreInteractions(oidcService, authContextSigningPort, authorizationsPort);
+      }
+
+      @Test
+      void thenItShouldPublishOneLoginEventPerCategory() {
+        BddLogger.then("one USER_LOGGED_IN event per category is published");
+
+        ArgumentCaptor<StatisticEventPayload> captor =
+            ArgumentCaptor.forClass(StatisticEventPayload.class);
+        verify(statisticEventPublisher, times(2)).publish(eq(EPPN), captor.capture());
+        List<StatisticEventPayload> payloads = captor.getAllValues();
+        assertTrue(
+            payloads.stream()
+                .allMatch(payload -> payload.eventType() == EStatisticEventType.USER_LOGGED_IN));
+        assertEquals(
+            Set.of(EUserCategory.STUDENT, EUserCategory.STAFF),
+            Set.of(payloads.get(0).actorCategory(), payloads.get(1).actorCategory()));
+      }
+    }
+
+    @Nested
+    class WhenCreatingSessionAndTheLoginCannotBePublished {
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("creating session while the statistics publisher fails");
+
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, true, LOGIN));
+        when(principalService.getPrincipalByLogin(LOGIN))
+            .thenReturn(Optional.of(principal(EUserCategory.STUDENT)));
+        doThrow(new IllegalStateException("down"))
+            .when(statisticEventPublisher)
+            .publish(any(), any());
+      }
+
+      @Test
+      void thenTheSessionShouldStillBeCreated() {
+        BddLogger.then("the session is created and no exception is propagated");
+
+        OIDCSession result = service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
+
+        assertEquals(ACCESS_TOKEN, result.accessToken());
+      }
+    }
+
+    @Nested
+    class WhenCreatingSessionWithAnInactiveToken {
+
+      @Test
+      void thenNoLoginShouldBePublished() {
+        BddLogger.when("creating session whose access token is not active");
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, false, LOGIN));
+
+        service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
+
+        BddLogger.then("no login event is published");
+        verifyNoInteractions(principalService, statisticEventPublisher);
+      }
+    }
+
+    @Nested
+    class WhenTheAuthorizationCodeExchangeFails {
+
+      @Test
+      void thenNoLoginShouldBePublished() {
+        BddLogger.when("the authorization code exchange fails");
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenThrow(new UnauthenticatedSessionException());
+
+        assertThrows(
+            UnauthenticatedSessionException.class,
+            () -> service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER));
+
+        BddLogger.then("no login event is published");
+        verifyNoInteractions(statisticEventPublisher);
       }
     }
 
@@ -145,6 +240,7 @@ class AuthenticationServiceImplTest {
 
         verify(oidcService).refreshSessionIfNeeded(oidcSession);
         verifyNoMoreInteractions(oidcService, authContextSigningPort, authorizationsPort);
+        verifyNoInteractions(statisticEventPublisher);
       }
     }
 
@@ -309,5 +405,10 @@ class AuthenticationServiceImplTest {
   private OIDCSession oidcSession() {
     return new OIDCSession(
         ACCESS_TOKEN, REFRESH_TOKEN, ID_TOKEN, Instant.parse("2026-05-13T13:30:00Z"));
+  }
+
+  private static Principal principal(EUserCategory... categories) {
+    return Principal.create(
+        EPPN, LOGIN, "cas", "external-id", Set.of(categories), EUserStatus.ACTIVE, Set.of());
   }
 }
