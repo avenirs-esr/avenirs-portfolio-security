@@ -54,6 +54,20 @@ Key settings:
 - `security.authentication.api-key`
 - `security.permit-all-paths`
 - `avenirs.authentication.oidc.*`
+- `avenirs.statistics.*` (see the README of the common library)
+
+---
+
+## 📈 Statistic events
+
+| Event            | Trigger                                                                 | Metadata                     |
+|------------------|-------------------------------------------------------------------------|------------------------------|
+| `USER_LOGGED_IN` | Session created from an authorization code, one event per user category | `institutionId`, `programId` |
+
+The institution and the program are resolved from the back office by the common library, in the
+sending thread (`GET /back-office/access/{eppn}/statistic-scope`). A session refresh, `/internal/auth/context` and
+the legacy `OidcController` flow emit nothing. A failure of the back office or of the statistics
+service never prevents the login.
 
 ---
 

@@ -212,7 +212,10 @@ class ERoleTest {
                 EPermission.PERM_SEEDER_RESET,
                 EPermission.PERM_ACTIVITY_ADMIN_MANAGEMENT,
                 EPermission.PERM_TOOL_LOCAL_MANAGEMENT,
-                EPermission.PERM_TOOL_NATIONAL_MANAGEMENT);
+                EPermission.PERM_TOOL_NATIONAL_MANAGEMENT,
+                EPermission.PERM_STATISTIC_EVENT_RECORD,
+                EPermission.PERM_STATISTIC_EVENT_READ,
+                EPermission.PERM_STATISTIC_SOURCE_READ);
       }
     }
 

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Version
 
+- [v1.1.1] Statistic event `USER_LOGGED_IN` sent on each login
+    - New properties `avenirs.back-office.access.endpoint` and `avenirs.statistics.*`. The actor
+      secret must be the same as the one of the api.
 - [v1.1.0] Refactoring of feature security
     - Feature centric organization
     - Hexagonal architecture
