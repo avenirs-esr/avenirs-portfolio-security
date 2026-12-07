@@ -21,7 +21,6 @@ import fr.avenirsesr.portfolio.security.authentication.domain.port.output.Author
 import fr.avenirsesr.portfolio.security.principal.domain.model.Principal;
 import fr.avenirsesr.portfolio.security.principal.domain.port.input.PrincipalService;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -132,19 +131,13 @@ class AuthenticationServiceImplTest {
       }
 
       @Test
-      void thenItShouldPublishOneLoginEventPerCategory() {
-        BddLogger.then("one USER_LOGGED_IN event per category is published");
+      void thenItShouldPublishASingleLoginEvent() {
+        BddLogger.then("a single USER_LOGGED_IN event is published whatever the categories");
 
         ArgumentCaptor<StatisticEventPayload> captor =
             ArgumentCaptor.forClass(StatisticEventPayload.class);
-        verify(statisticEventPublisher, times(2)).publish(eq(EPPN), captor.capture());
-        List<StatisticEventPayload> payloads = captor.getAllValues();
-        assertTrue(
-            payloads.stream()
-                .allMatch(payload -> payload.eventType() == EStatisticEventType.USER_LOGGED_IN));
-        assertEquals(
-            Set.of(EUserCategory.STUDENT, EUserCategory.STAFF),
-            Set.of(payloads.get(0).actorCategory(), payloads.get(1).actorCategory()));
+        verify(statisticEventPublisher, times(1)).publish(eq(EPPN), captor.capture());
+        assertEquals(EStatisticEventType.USER_LOGGED_IN, captor.getValue().eventType());
       }
     }
 

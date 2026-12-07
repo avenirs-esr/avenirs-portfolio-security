@@ -75,14 +75,9 @@ public class AuthenticationServiceImpl implements AuthenticationService {
   }
 
   private void publishLoginOf(Principal principal) {
-    principal
-        .getCategories()
-        .forEach(
-            category ->
-                statisticEventPublisher.publish(
-                    principal.getEppn(),
-                    StatisticEventPayload.of(
-                        EStatisticEventType.USER_LOGGED_IN, category, null, null, null)));
+    statisticEventPublisher.publish(
+        principal.getEppn(),
+        StatisticEventPayload.of(EStatisticEventType.USER_LOGGED_IN, null, null, null, null));
   }
 
   @Override
