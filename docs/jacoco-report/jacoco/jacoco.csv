@@ -294,4 +294,4 @@ avenirs-portfolio-security,fr.avenirsesr.portfolio.common.statistic.domain.model
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.statistic.domain.model,StatisticEventPayload,22,50,9,3,1,6,7,2,1,2
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.validation.domain.utils,FieldValidationUtils,143,0,34,0,41,0,24,0,7,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,OidcServiceImpl,0,102,0,10,0,25,0,13,0,8
-avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,AuthenticationServiceImpl,0,151,1,7,0,46,1,13,0,10
+avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,AuthenticationServiceImpl,0,144,1,7,0,43,1,12,0,9
