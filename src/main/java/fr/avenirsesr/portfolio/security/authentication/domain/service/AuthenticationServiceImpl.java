@@ -1,5 +1,6 @@
 package fr.avenirsesr.portfolio.security.authentication.domain.service;
 
+import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
 import fr.avenirsesr.portfolio.common.statistic.domain.model.StatisticEventPayload;
 import fr.avenirsesr.portfolio.common.statistic.domain.model.enums.EStatisticEventType;
 import fr.avenirsesr.portfolio.common.statistic.domain.port.output.StatisticEventPublisher;
@@ -12,10 +13,13 @@ import fr.avenirsesr.portfolio.security.authentication.domain.port.output.Author
 import fr.avenirsesr.portfolio.security.principal.domain.model.Principal;
 import fr.avenirsesr.portfolio.security.principal.domain.port.input.PrincipalService;
 import java.time.Instant;
+import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public class AuthenticationServiceImpl implements AuthenticationService {
+
+  private static final String STUDENT_PATH = "/cofolio/student";
 
   private final OidcService oidcService;
   private final AuthContextSigningPort authContextSigningPort;
@@ -43,7 +47,7 @@ public class AuthenticationServiceImpl implements AuthenticationService {
 
   @Override
   public OIDCSession createSessionFromAuthorizationCode(
-      String host, String code, String codeVerifier) {
+      String host, String code, String codeVerifier, String redirect) {
     OIDCAccessToken accessToken =
         oidcService.exchangeAuthorizationCodeForToken(host, code, codeVerifier);
 
@@ -55,11 +59,11 @@ public class AuthenticationServiceImpl implements AuthenticationService {
             accessToken.refreshToken(),
             accessToken.rawIdToken(),
             accessTokenExpiresAt);
-    publishLogin(oidcSession);
+    publishLogin(oidcSession, redirect);
     return oidcSession;
   }
 
-  private void publishLogin(OIDCSession oidcSession) {
+  private void publishLogin(OIDCSession oidcSession, String redirect) {
     try {
       OIDCIntrospection introspection =
           oidcService.introspectAccessToken(oidcSession.accessToken());
@@ -68,16 +72,26 @@ public class AuthenticationServiceImpl implements AuthenticationService {
       }
       principalService
           .getPrincipalByLogin(introspection.uniqueSecurityName())
-          .ifPresent(this::publishLoginOf);
+          .ifPresent(principal -> publishLoginOf(principal, redirect));
     } catch (Exception e) {
       log.warn("Login statistic event not published: {}", e.getMessage());
     }
   }
 
-  private void publishLoginOf(Principal principal) {
+  private void publishLoginOf(Principal principal, String redirect) {
+    Set<EUserCategory> categories = principal.getCategories();
+    if (categories.isEmpty()) {
+      return;
+    }
+    EUserCategory category =
+        categories.size() == 1
+            ? categories.iterator().next()
+            : redirect != null && redirect.startsWith(STUDENT_PATH)
+                ? EUserCategory.STUDENT
+                : EUserCategory.STAFF;
     statisticEventPublisher.publish(
         principal.getEppn(),
-        StatisticEventPayload.of(EStatisticEventType.USER_LOGGED_IN, null, null, null, null));
+        StatisticEventPayload.of(EStatisticEventType.USER_LOGGED_IN, category, null, null, null));
   }
 
   @Override

@@ -7,7 +7,8 @@ public interface AuthenticationService {
 
   String generateAuthorizationUrl(String host, String redirect, String codeChallenge);
 
-  OIDCSession createSessionFromAuthorizationCode(String host, String code, String codeVerifier);
+  OIDCSession createSessionFromAuthorizationCode(
+      String host, String code, String codeVerifier, String redirect);
 
   SignedAuthContext getSignedAuthenticatedContext(OIDCSession oidcSession);
 

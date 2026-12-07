@@ -86,12 +86,14 @@ public class AuthenticationController {
 
       session.removeAttribute(SessionAttributes.PKCE_CODE_VERIFIER);
 
+      String safeRedirect = toSafeRelativePath(state, "/cofolio/student");
+
       OIDCSession oidcSession =
-          authenticationService.createSessionFromAuthorizationCode(host, code, codeVerifier);
+          authenticationService.createSessionFromAuthorizationCode(
+              host, code, codeVerifier, safeRedirect);
 
       session.setAttribute(SessionAttributes.OIDC_SESSION, oidcSession);
 
-      String safeRedirect = toSafeRelativePath(state, "/cofolio/student");
       response.sendRedirect("https://" + toSafeHost(host) + safeRedirect);
     } catch (Exception e) {
       log.error("OIDC callback failed during code exchange", e);

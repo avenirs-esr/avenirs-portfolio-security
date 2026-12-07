@@ -192,7 +192,7 @@ class AuthenticationControllerIT {
         MockHttpSession session = sessionWithPkceVerifier();
 
         when(authenticationService.createSessionFromAuthorizationCode(
-                HOST, CODE, PKCE_CODE_VERIFIER))
+                HOST, CODE, PKCE_CODE_VERIFIER, REDIRECT))
             .thenReturn(oidcSession);
 
         mockMvc
@@ -209,7 +209,7 @@ class AuthenticationControllerIT {
                 request().sessionAttributeDoesNotExist(SessionAttributes.PKCE_CODE_VERIFIER));
 
         verify(authenticationService)
-            .createSessionFromAuthorizationCode(HOST, CODE, PKCE_CODE_VERIFIER);
+            .createSessionFromAuthorizationCode(HOST, CODE, PKCE_CODE_VERIFIER, REDIRECT);
       }
 
       @Test
@@ -218,7 +218,7 @@ class AuthenticationControllerIT {
         MockHttpSession session = sessionWithPkceVerifier();
 
         when(authenticationService.createSessionFromAuthorizationCode(
-                HOST, CODE, PKCE_CODE_VERIFIER))
+                HOST, CODE, PKCE_CODE_VERIFIER, REDIRECT))
             .thenReturn(oidcSession);
 
         mockMvc
@@ -235,7 +235,7 @@ class AuthenticationControllerIT {
                 request().sessionAttributeDoesNotExist(SessionAttributes.PKCE_CODE_VERIFIER));
 
         verify(authenticationService)
-            .createSessionFromAuthorizationCode(HOST, CODE, PKCE_CODE_VERIFIER);
+            .createSessionFromAuthorizationCode(HOST, CODE, PKCE_CODE_VERIFIER, REDIRECT);
       }
     }
 
