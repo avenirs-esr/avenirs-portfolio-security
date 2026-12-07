@@ -71,7 +71,7 @@ avenirs-portfolio-security,fr.avenirsesr.portfolio.common.security.accesscontrol
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.data.domain,FetchGraph,97,0,6,0,23,0,10,0,7,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.data.infrastructure.adapter,EntityGrapher,259,0,19,0,55,0,21,0,10,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.application.adapter.controller,OidcController,0,114,3,11,0,27,3,12,0,8
-avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.application.adapter.controller,AuthenticationController,160,0,10,0,50,0,9,0,4,0
+avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.application.adapter.controller,AuthenticationController,161,0,10,0,50,0,9,0,4,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.application.adapter.controller,InternalAuthenticationController,54,0,2,0,15,0,3,0,2,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.accesscontrol.domain.model,AccessControlRevokeResult,0,15,0,0,0,1,0,1,0,1
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.accesscontrol.domain.model,RBACAction,0,15,0,0,0,1,0,1,0,1
@@ -291,7 +291,7 @@ avenirs-portfolio-security,fr.avenirsesr.portfolio.common.group.domain.model.enu
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.institution.application.adapter.dto,InstitutionDTO,15,0,0,0,1,0,1,0,1,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.institution.application.adapter.dto,InstitutionReferenceDTO,9,0,0,0,1,0,1,0,1,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.statistic.domain.model,StatisticScope,41,0,4,0,8,0,5,0,3,0
-avenirs-portfolio-security,fr.avenirsesr.portfolio.common.statistic.domain.model,StatisticEventPayload,22,50,9,3,1,6,7,2,1,2
+avenirs-portfolio-security,fr.avenirsesr.portfolio.common.statistic.domain.model,StatisticEventPayload,8,64,6,6,0,7,6,3,0,3
 avenirs-portfolio-security,fr.avenirsesr.portfolio.common.validation.domain.utils,FieldValidationUtils,143,0,34,0,41,0,24,0,7,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,OidcServiceImpl,0,102,0,10,0,25,0,13,0,8
-avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,AuthenticationServiceImpl,0,144,1,7,0,43,1,12,0,9
+avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.domain.service,AuthenticationServiceImpl,1,176,3,13,1,50,3,15,0,10

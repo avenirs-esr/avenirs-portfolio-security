@@ -86,46 +86,48 @@ public class AuthenticationController {
 
 <span class="nc" id="L87">      session.removeAttribute(SessionAttributes.PKCE_CODE_VERIFIER);</span>
 
-<span class="nc" id="L89">      OIDCSession oidcSession =</span>
-<span class="nc" id="L90">          authenticationService.createSessionFromAuthorizationCode(host, code, codeVerifier);</span>
+<span class="nc" id="L89">      String safeRedirect = toSafeRelativePath(state, &quot;/cofolio/student&quot;);</span>
 
-<span class="nc" id="L92">      session.setAttribute(SessionAttributes.OIDC_SESSION, oidcSession);</span>
+<span class="nc" id="L91">      OIDCSession oidcSession =</span>
+<span class="nc" id="L92">          authenticationService.createSessionFromAuthorizationCode(</span>
+              host, code, codeVerifier, safeRedirect);
 
-<span class="nc" id="L94">      String safeRedirect = toSafeRelativePath(state, &quot;/cofolio/student&quot;);</span>
-<span class="nc" id="L95">      response.sendRedirect(&quot;https://&quot; + toSafeHost(host) + safeRedirect);</span>
-<span class="nc" id="L96">    } catch (Exception e) {</span>
-<span class="nc" id="L97">      log.error(&quot;OIDC callback failed during code exchange&quot;, e);</span>
-<span class="nc" id="L98">      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, &quot;OIDC callback failed&quot;);</span>
-<span class="nc" id="L99">    }</span>
-<span class="nc" id="L100">  }</span>
+<span class="nc" id="L95">      session.setAttribute(SessionAttributes.OIDC_SESSION, oidcSession);</span>
+
+<span class="nc" id="L97">      response.sendRedirect(&quot;https://&quot; + toSafeHost(host) + safeRedirect);</span>
+<span class="nc" id="L98">    } catch (Exception e) {</span>
+<span class="nc" id="L99">      log.error(&quot;OIDC callback failed during code exchange&quot;, e);</span>
+<span class="nc" id="L100">      response.sendError(HttpServletResponse.SC_UNAUTHORIZED, &quot;OIDC callback failed&quot;);</span>
+<span class="nc" id="L101">    }</span>
+<span class="nc" id="L102">  }</span>
 
   @GetMapping(&quot;/logout&quot;)
   public void logout(HttpServletRequest request, HttpServletResponse response) throws IOException {
-<span class="nc" id="L104">    HttpSession session = request.getSession(false);</span>
+<span class="nc" id="L106">    HttpSession session = request.getSession(false);</span>
 
-<span class="nc bnc" id="L106" title="All 2 branches missed.">    if (session != null) {</span>
-<span class="nc" id="L107">      session.invalidate();</span>
+<span class="nc bnc" id="L108" title="All 2 branches missed.">    if (session != null) {</span>
+<span class="nc" id="L109">      session.invalidate();</span>
     }
 
-<span class="nc" id="L110">    ResponseCookie sessionCookie =</span>
-<span class="nc" id="L111">        ResponseCookie.from(sessionCookieName, &quot;&quot;)</span>
-<span class="nc" id="L112">            .path(&quot;/&quot;)</span>
-<span class="nc" id="L113">            .httpOnly(true)</span>
-<span class="nc" id="L114">            .secure(true)</span>
-<span class="nc" id="L115">            .sameSite(&quot;Lax&quot;)</span>
-<span class="nc" id="L116">            .maxAge(0)</span>
-<span class="nc" id="L117">            .build();</span>
+<span class="nc" id="L112">    ResponseCookie sessionCookie =</span>
+<span class="nc" id="L113">        ResponseCookie.from(sessionCookieName, &quot;&quot;)</span>
+<span class="nc" id="L114">            .path(&quot;/&quot;)</span>
+<span class="nc" id="L115">            .httpOnly(true)</span>
+<span class="nc" id="L116">            .secure(true)</span>
+<span class="nc" id="L117">            .sameSite(&quot;Lax&quot;)</span>
+<span class="nc" id="L118">            .maxAge(0)</span>
+<span class="nc" id="L119">            .build();</span>
 
-<span class="nc" id="L119">    response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie.toString());</span>
+<span class="nc" id="L121">    response.addHeader(HttpHeaders.SET_COOKIE, sessionCookie.toString());</span>
 
-<span class="nc" id="L121">    String logoutRedirectUrl =</span>
-<span class="nc" id="L122">        UriComponentsBuilder.fromUriString(casLogoutUrl)</span>
-<span class="nc" id="L123">            .queryParam(&quot;service&quot;, logoutDefaultService)</span>
-<span class="nc" id="L124">            .build()</span>
-<span class="nc" id="L125">            .encode()</span>
-<span class="nc" id="L126">            .toUriString();</span>
+<span class="nc" id="L123">    String logoutRedirectUrl =</span>
+<span class="nc" id="L124">        UriComponentsBuilder.fromUriString(casLogoutUrl)</span>
+<span class="nc" id="L125">            .queryParam(&quot;service&quot;, logoutDefaultService)</span>
+<span class="nc" id="L126">            .build()</span>
+<span class="nc" id="L127">            .encode()</span>
+<span class="nc" id="L128">            .toUriString();</span>
 
-<span class="nc" id="L128">    response.sendRedirect(logoutRedirectUrl);</span>
-<span class="nc" id="L129">  }</span>
+<span class="nc" id="L130">    response.sendRedirect(logoutRedirectUrl);</span>
+<span class="nc" id="L131">  }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
