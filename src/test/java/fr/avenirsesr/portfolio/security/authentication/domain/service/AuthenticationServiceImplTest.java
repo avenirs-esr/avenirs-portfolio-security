@@ -110,7 +110,7 @@ class AuthenticationServiceImplTest {
             .thenReturn(Optional.of(principal(EUserCategory.STUDENT, EUserCategory.STAFF)));
 
         before = Instant.now();
-        result = service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
+        result = service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, REDIRECT);
         after = Instant.now();
       }
 
@@ -138,6 +138,93 @@ class AuthenticationServiceImplTest {
             ArgumentCaptor.forClass(StatisticEventPayload.class);
         verify(statisticEventPublisher, times(1)).publish(eq(EPPN), captor.capture());
         assertEquals(EStatisticEventType.USER_LOGGED_IN, captor.getValue().eventType());
+        assertTrue(captor.getValue().isValid());
+        assertEquals(EUserCategory.STUDENT, captor.getValue().actorCategory());
+      }
+    }
+
+    @Nested
+    class WhenCreatingSessionRedirectedToTheStaffUniverse {
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("creating session of a student and staff redirected to /cofolio/staff");
+
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, true, LOGIN));
+        when(principalService.getPrincipalByLogin(LOGIN))
+            .thenReturn(Optional.of(principal(EUserCategory.STUDENT, EUserCategory.STAFF)));
+
+        service.createSessionFromAuthorizationCode(
+            HOST, CODE, CODE_VERIFIER, "/cofolio/staff/dashboard");
+      }
+
+      @Test
+      void thenItShouldPublishTheLoginAsStaff() {
+        BddLogger.then("the USER_LOGGED_IN event is published with the STAFF category");
+
+        ArgumentCaptor<StatisticEventPayload> captor =
+            ArgumentCaptor.forClass(StatisticEventPayload.class);
+        verify(statisticEventPublisher, times(1)).publish(eq(EPPN), captor.capture());
+        assertEquals(EUserCategory.STAFF, captor.getValue().actorCategory());
+      }
+    }
+
+    @Nested
+    class WhenCreatingSessionRedirectedToANonStudentPath {
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("creating session redirected to a path outside /cofolio/student");
+
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, true, LOGIN));
+        when(principalService.getPrincipalByLogin(LOGIN))
+            .thenReturn(Optional.of(principal(EUserCategory.STUDENT, EUserCategory.STAFF)));
+
+        service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, "/cofolio/other");
+      }
+
+      @Test
+      void thenItShouldPublishTheLoginAsStaff() {
+        BddLogger.then("the USER_LOGGED_IN event is published with the STAFF category");
+
+        ArgumentCaptor<StatisticEventPayload> captor =
+            ArgumentCaptor.forClass(StatisticEventPayload.class);
+        verify(statisticEventPublisher, times(1)).publish(eq(EPPN), captor.capture());
+        assertEquals(EUserCategory.STAFF, captor.getValue().actorCategory());
+      }
+    }
+
+    @Nested
+    class WhenCreatingSessionOfAUserWithASingleCategory {
+
+      @BeforeEach
+      void setupWhen() {
+        BddLogger.when("creating session of a student only redirected to /cofolio/staff");
+
+        when(oidcService.exchangeAuthorizationCodeForToken(HOST, CODE, CODE_VERIFIER))
+            .thenReturn(accessToken());
+        when(oidcService.introspectAccessToken(ACCESS_TOKEN))
+            .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, true, LOGIN));
+        when(principalService.getPrincipalByLogin(LOGIN))
+            .thenReturn(Optional.of(principal(EUserCategory.STUDENT)));
+
+        service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, "/cofolio/staff");
+      }
+
+      @Test
+      void thenItShouldIgnoreTheRedirect() {
+        BddLogger.then("the USER_LOGGED_IN event is published with the only category");
+
+        ArgumentCaptor<StatisticEventPayload> captor =
+            ArgumentCaptor.forClass(StatisticEventPayload.class);
+        verify(statisticEventPublisher, times(1)).publish(eq(EPPN), captor.capture());
+        assertEquals(EUserCategory.STUDENT, captor.getValue().actorCategory());
       }
     }
 
@@ -163,7 +250,8 @@ class AuthenticationServiceImplTest {
       void thenTheSessionShouldStillBeCreated() {
         BddLogger.then("the session is created and no exception is propagated");
 
-        OIDCSession result = service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
+        OIDCSession result =
+            service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, REDIRECT);
 
         assertEquals(ACCESS_TOKEN, result.accessToken());
       }
@@ -180,7 +268,7 @@ class AuthenticationServiceImplTest {
         when(oidcService.introspectAccessToken(ACCESS_TOKEN))
             .thenReturn(new OIDCIntrospection(ACCESS_TOKEN, false, LOGIN));
 
-        service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER);
+        service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, REDIRECT);
 
         BddLogger.then("no login event is published");
         verifyNoInteractions(principalService, statisticEventPublisher);
@@ -198,7 +286,7 @@ class AuthenticationServiceImplTest {
 
         assertThrows(
             UnauthenticatedSessionException.class,
-            () -> service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER));
+            () -> service.createSessionFromAuthorizationCode(HOST, CODE, CODE_VERIFIER, REDIRECT));
 
         BddLogger.then("no login event is published");
         verifyNoInteractions(statisticEventPublisher);
