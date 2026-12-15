@@ -1,6 +1,5 @@
 package fr.avenirsesr.portfolio.security;
 
-import com.ulisesbocchio.jasyptspringboot.annotation.EnableEncryptableProperties;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -11,7 +10,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @Slf4j
 @SpringBootApplication(
     scanBasePackages = {"fr.avenirsesr.portfolio.security", "fr.avenirsesr.portfolio.common"})
-@EnableEncryptableProperties
 public class AvenirsPortfolioSecurityApplication implements CommandLineRunner {
 
   public static void main(String[] args) {
