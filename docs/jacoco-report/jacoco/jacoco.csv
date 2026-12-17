@@ -61,6 +61,7 @@ avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.infra
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.authentication.infrastructure.adapter.service,OIDCClientOidcAuthenticationService,158,541,14,12,23,133,10,18,0,15
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.principal.domain.exception,PrincipalNotFoundException,9,0,0,0,4,0,2,0,2,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.principal.domain.exception,StructureNotFoundException,5,4,0,0,2,2,1,1,1,1
+avenirs-portfolio-security,fr.avenirsesr.portfolio.security.shared.infrastructure.configuration,JpaConfig,3,0,0,0,1,0,1,0,1,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.shared.infrastructure.configuration,WebClientConfig,14,0,0,0,4,0,2,0,2,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.shared.infrastructure.configuration,UserServiceConfig,7,0,0,0,2,0,2,0,2,0
 avenirs-portfolio-security,fr.avenirsesr.portfolio.security.shared.application.adapter.controller,SeedingAdminController,105,0,12,0,31,0,10,0,4,0
