@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>RBACCatalogSynchronizer.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">avenirs-portfolio-security</a> &gt; <a href="index.source.html" class="el_package">fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization</a> &gt; <span class="el_source">RBACCatalogSynchronizer.java</span></div><h1>RBACCatalogSynchronizer.java</h1><pre class="source lang-java linenums">package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
+
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
+import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
+import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
+import fr.avenirsesr.portfolio.security.accesscontrol.domain.exception.RBACCatalogSynchronizationException;
+import fr.avenirsesr.portfolio.security.accesscontrol.domain.model.RBACPermission;
+import fr.avenirsesr.portfolio.security.accesscontrol.domain.model.RBACRole;
+import fr.avenirsesr.portfolio.security.accesscontrol.domain.port.output.repository.RBACPermissionRepository;
+import fr.avenirsesr.portfolio.security.accesscontrol.domain.port.output.repository.RBACRoleRepository;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Roles and permissions of the platform, kept equal to {@link ERole} and {@link EPermission}. */
+<span class="nc" id="L25">@Slf4j</span>
+@Component
+@RequiredArgsConstructor
+@Order(1)
+public class RBACCatalogSynchronizer implements ReferenceData {
+
+  private final RBACPermissionRepository permissionRepository;
+  private final RBACRoleRepository roleRepository;
+
+  @Override
+  public void initialize() {
+<span class="nc" id="L36">    synchronize();</span>
+<span class="nc" id="L37">  }</span>
+
+  @Transactional
+  public void synchronize() {
+<span class="nc" id="L41">    PermissionSyncSummary permissionSummary = new PermissionSyncSummary();</span>
+<span class="nc bnc" id="L42" title="All 2 branches missed.">    for (EPermission permission : EPermission.values()) {</span>
+<span class="nc" id="L43">      permissionSummary.record(seedPermission(permission));</span>
+    }
+<span class="nc" id="L45">    log.info(</span>
+        &quot;RBAC catalog synchronized: {} permissions created, {} renamed, {} updated, {} unchanged&quot;,
+<span class="nc" id="L47">        permissionSummary.created,</span>
+<span class="nc" id="L48">        permissionSummary.renamed,</span>
+<span class="nc" id="L49">        permissionSummary.updated,</span>
+<span class="nc" id="L50">        permissionSummary.unchanged);</span>
+
+<span class="nc" id="L52">    RoleSyncSummary roleSummary = new RoleSyncSummary();</span>
+<span class="nc bnc" id="L53" title="All 2 branches missed.">    for (ERole role : ERole.values()) {</span>
+<span class="nc" id="L54">      seedRole(role, roleSummary);</span>
+    }
+<span class="nc" id="L56">    log.info(</span>
+        &quot;RBAC roles synchronized: {} roles created, {} relations added, {} relations removed&quot;,
+<span class="nc" id="L58">        roleSummary.rolesCreated.get(),</span>
+<span class="nc" id="L59">        roleSummary.relationsAdded.get(),</span>
+<span class="nc" id="L60">        roleSummary.relationsRemoved.get());</span>
+<span class="nc" id="L61">  }</span>
+
+  private PermissionSyncOutcome seedPermission(EPermission permission) {
+<span class="nc" id="L64">    Optional&lt;RBACPermission&gt; byAuthority = permissionRepository.findByName(permission.authority());</span>
+
+<span class="nc" id="L66">    boolean legacyDiffersFromAuthority =</span>
+<span class="nc bnc" id="L67" title="All 2 branches missed.">        !permission.authority().equals(permission.legacyAuthority());</span>
+    Optional&lt;RBACPermission&gt; byLegacyAuthority =
+<span class="nc bnc" id="L69" title="All 2 branches missed.">        legacyDiffersFromAuthority</span>
+<span class="nc" id="L70">            ? permissionRepository.findByName(permission.legacyAuthority())</span>
+<span class="nc" id="L71">            : Optional.empty();</span>
+
+<span class="nc bnc" id="L73" title="All 2 branches missed.">    if (byAuthority.isPresent()</span>
+<span class="nc bnc" id="L74" title="All 2 branches missed.">        &amp;&amp; byLegacyAuthority.isPresent()</span>
+<span class="nc bnc" id="L75" title="All 2 branches missed.">        &amp;&amp; !byAuthority.get().id().equals(byLegacyAuthority.get().id())) {</span>
+<span class="nc" id="L76">      throw RBACCatalogSynchronizationException.splitAcrossTwoRows(</span>
+<span class="nc" id="L77">          permission, byAuthority.get(), byLegacyAuthority.get());</span>
+    }
+
+<span class="nc bnc" id="L80" title="All 2 branches missed.">    if (byAuthority.isPresent()) {</span>
+<span class="nc" id="L81">      RBACPermission existing = byAuthority.get();</span>
+<span class="nc bnc" id="L82" title="All 2 branches missed.">      if (existing.description().equals(permission.description())) {</span>
+<span class="nc" id="L83">        return PermissionSyncOutcome.UNCHANGED;</span>
+      }
+<span class="nc" id="L85">      permissionRepository.save(</span>
+<span class="nc" id="L86">          new RBACPermission(existing.id(), permission.authority(), permission.description()));</span>
+<span class="nc" id="L87">      return PermissionSyncOutcome.UPDATED;</span>
+    }
+
+<span class="nc bnc" id="L90" title="All 2 branches missed.">    if (byLegacyAuthority.isPresent()) {</span>
+<span class="nc" id="L91">      RBACPermission existing = byLegacyAuthority.get();</span>
+      try {
+<span class="nc" id="L93">        permissionRepository.save(</span>
+<span class="nc" id="L94">            new RBACPermission(existing.id(), permission.authority(), permission.description()));</span>
+<span class="nc" id="L95">      } catch (DataIntegrityViolationException e) {</span>
+<span class="nc" id="L96">        throw RBACCatalogSynchronizationException.authorityCollision(</span>
+<span class="nc" id="L97">            permission, existing.id(), existing.name());</span>
+<span class="nc" id="L98">      }</span>
+<span class="nc" id="L99">      log.debug(</span>
+          &quot;Renamed permission id={} from legacy name '{}' to authority '{}'&quot;,
+<span class="nc" id="L101">          existing.id(),</span>
+<span class="nc" id="L102">          permission.legacyAuthority(),</span>
+<span class="nc" id="L103">          permission.authority());</span>
+<span class="nc" id="L104">      return PermissionSyncOutcome.RENAMED;</span>
+    }
+
+<span class="nc" id="L107">    permissionRepository.save(</span>
+<span class="nc" id="L108">        new RBACPermission(null, permission.authority(), permission.description()));</span>
+<span class="nc" id="L109">    return PermissionSyncOutcome.CREATED;</span>
+  }
+
+  private void seedRole(ERole role, RoleSyncSummary summary) {
+<span class="nc" id="L113">    Set&lt;EPermission&gt; ownPermissions = new HashSet&lt;&gt;(role.directPermissions());</span>
+<span class="nc" id="L114">    role.permissionGroups().forEach(group -&gt; ownPermissions.addAll(group.permissions()));</span>
+
+<span class="nc" id="L116">    Set&lt;RBACPermission&gt; permissions =</span>
+<span class="nc" id="L117">        ownPermissions.stream()</span>
+<span class="nc" id="L118">            .map(</span>
+                permission -&gt;
+                    permissionRepository
+<span class="nc" id="L121">                        .findByName(permission.authority())</span>
+<span class="nc" id="L122">                        .orElseThrow(</span>
+                            () -&gt;
+<span class="nc" id="L124">                                RBACCatalogSynchronizationException.permissionNotFound(</span>
+<span class="nc" id="L125">                                    role.name(), permission)))</span>
+<span class="nc" id="L126">            .collect(Collectors.toSet());</span>
+
+<span class="nc" id="L128">    Optional&lt;RBACRole&gt; existing = roleRepository.findByName(role.name());</span>
+
+<span class="nc" id="L130">    Set&lt;UUID&gt; previousPermissionIds =</span>
+        existing
+<span class="nc" id="L132">            .map(r -&gt; r.permissions().stream().map(RBACPermission::id).collect(Collectors.toSet()))</span>
+<span class="nc" id="L133">            .orElseGet(HashSet::new);</span>
+<span class="nc" id="L134">    Set&lt;UUID&gt; nextPermissionIds =</span>
+<span class="nc" id="L135">        permissions.stream().map(RBACPermission::id).collect(Collectors.toSet());</span>
+
+<span class="nc bnc" id="L137" title="All 2 branches missed.">    if (existing.isEmpty()) {</span>
+<span class="nc" id="L138">      summary.rolesCreated.incrementAndGet();</span>
+      // Persisting a brand-new role with its permissions in one call would cascade
+      // CascadeType.PERSIST onto already-existing (detached) permission entities and fail:
+      // create it bare first, so the follow-up save merges instead of persisting.
+<span class="nc" id="L142">      existing =</span>
+<span class="nc" id="L143">          Optional.of(</span>
+<span class="nc" id="L144">              roleRepository.save(new RBACRole(null, role.name(), role.description(), Set.of())));</span>
+    }
+
+<span class="nc" id="L147">    summary.relationsAdded.addAndGet(countMissing(nextPermissionIds, previousPermissionIds));</span>
+<span class="nc" id="L148">    summary.relationsRemoved.addAndGet(countMissing(previousPermissionIds, nextPermissionIds));</span>
+
+<span class="nc" id="L150">    roleRepository.save(</span>
+<span class="nc" id="L151">        new RBACRole(existing.get().id(), role.name(), role.description(), permissions));</span>
+<span class="nc" id="L152">  }</span>
+
+  private static int countMissing(Set&lt;UUID&gt; target, Set&lt;UUID&gt; reference) {
+<span class="nc bnc" id="L155" title="All 2 branches missed.">    return (int) target.stream().filter(id -&gt; !reference.contains(id)).count();</span>
+  }
+
+<span class="nc" id="L158">  private enum PermissionSyncOutcome {</span>
+<span class="nc" id="L159">    CREATED,</span>
+<span class="nc" id="L160">    RENAMED,</span>
+<span class="nc" id="L161">    UPDATED,</span>
+<span class="nc" id="L162">    UNCHANGED</span>
+  }
+
+  private static final class PermissionSyncSummary {
+    private int created;
+    private int renamed;
+    private int updated;
+    private int unchanged;
+
+    private void record(PermissionSyncOutcome outcome) {
+<span class="nc bnc" id="L172" title="All 5 branches missed.">      switch (outcome) {</span>
+<span class="nc" id="L173">        case CREATED -&gt; created++;</span>
+<span class="nc" id="L174">        case RENAMED -&gt; renamed++;</span>
+<span class="nc" id="L175">        case UPDATED -&gt; updated++;</span>
+<span class="nc" id="L176">        case UNCHANGED -&gt; unchanged++;</span>
+      }
+<span class="nc" id="L178">    }</span>
+  }
+
+<span class="nc" id="L181">  private static final class RoleSyncSummary {</span>
+<span class="nc" id="L182">    private final AtomicInteger rolesCreated = new AtomicInteger();</span>
+<span class="nc" id="L183">    private final AtomicInteger relationsAdded = new AtomicInteger();</span>
+<span class="nc" id="L184">    private final AtomicInteger relationsRemoved = new AtomicInteger();</span>
+  }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>
