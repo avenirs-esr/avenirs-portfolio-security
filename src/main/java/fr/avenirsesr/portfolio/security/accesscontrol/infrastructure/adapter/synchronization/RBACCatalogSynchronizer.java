@@ -1,5 +1,6 @@
-package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
 
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.EPermission;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
 import fr.avenirsesr.portfolio.security.accesscontrol.domain.exception.RBACCatalogSynchronizationException;
@@ -15,20 +16,28 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.annotation.Order;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Roles and permissions of the platform, kept equal to {@link ERole} and {@link EPermission}. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RBACCatalogSeeder {
+@Order(1)
+public class RBACCatalogSynchronizer implements ReferenceData {
 
   private final RBACPermissionRepository permissionRepository;
   private final RBACRoleRepository roleRepository;
 
+  @Override
+  public void initialize() {
+    synchronize();
+  }
+
   @Transactional
-  public void seed() {
+  public void synchronize() {
     PermissionSyncSummary permissionSummary = new PermissionSyncSummary();
     for (EPermission permission : EPermission.values()) {
       permissionSummary.record(seedPermission(permission));

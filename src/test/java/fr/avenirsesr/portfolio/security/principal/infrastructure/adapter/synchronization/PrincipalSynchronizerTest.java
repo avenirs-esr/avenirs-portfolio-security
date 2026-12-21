@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.synchronization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
@@ -22,16 +22,16 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-class PrincipalSeederTest {
+class PrincipalSynchronizerTest {
 
   @Mock private ExternalUserClient externalUserClient;
   @Mock private PrincipalJpaRepository principalJpaRepository;
 
-  private PrincipalSeeder seeder;
+  private PrincipalSynchronizer seeder;
 
   @BeforeEach
   void setup() {
-    seeder = new PrincipalSeeder(externalUserClient, principalJpaRepository);
+    seeder = new PrincipalSynchronizer(externalUserClient, principalJpaRepository);
     ReflectionTestUtils.setField(seeder, "defaultPassword", "default");
     ReflectionTestUtils.setField(seeder, "amuDefaultPassword", "amu");
     ReflectionTestUtils.setField(seeder, "uboDefaultPassword", "ubo");
@@ -84,7 +84,7 @@ class PrincipalSeederTest {
       BddLogger.when("seeding principals");
       BddLogger.then("every external user should be saved as a principal");
 
-      List<PrincipalEntity> saved = seeder.seed();
+      List<PrincipalEntity> saved = seeder.synchronize();
 
       assertThat(saved)
           .extracting(PrincipalEntity::getLogin)
@@ -113,7 +113,7 @@ class PrincipalSeederTest {
       BddLogger.when("seeding principals");
       BddLogger.then("the existing principal should be left untouched and only the new one saved");
 
-      List<PrincipalEntity> saved = seeder.seed();
+      List<PrincipalEntity> saved = seeder.synchronize();
 
       assertThat(saved).extracting(PrincipalEntity::getLogin).containsExactly("new@univ.fr");
     }
@@ -138,7 +138,7 @@ class PrincipalSeederTest {
       BddLogger.when("seeding principals again");
       BddLogger.then("no principal should be saved");
 
-      assertThat(seeder.seed()).isEmpty();
+      assertThat(seeder.synchronize()).isEmpty();
     }
   }
 }

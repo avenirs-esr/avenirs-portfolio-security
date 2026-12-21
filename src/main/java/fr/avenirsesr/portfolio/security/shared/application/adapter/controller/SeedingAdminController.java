@@ -1,6 +1,7 @@
 package fr.avenirsesr.portfolio.security.shared.application.adapter.controller;
 
-import fr.avenirsesr.portfolio.security.shared.infrastructure.adapter.seeder.SeederOrchestrator;
+import fr.avenirsesr.portfolio.common.dataset.DatasetService;
+import fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.synchronization.AccountSynchronizer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +20,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class SeedingAdminController {
 
-  private final SeederOrchestrator seederOrchestrator;
+  private final DatasetService datasetService;
+  private final AccountSynchronizer accountSynchronizer;
 
   @Value("${admin.token:}")
   private String adminToken;
@@ -33,7 +35,7 @@ public class SeedingAdminController {
 
     try {
       log.warn("Resetting and reseeding security database via admin endpoint");
-      seederOrchestrator.resetAndSeed();
+      datasetService.reset();
     } catch (IllegalStateException e) {
       return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     } catch (Exception e) {
@@ -53,7 +55,7 @@ public class SeedingAdminController {
 
     try {
       log.info("Seeding missing security data via admin endpoint");
-      seederOrchestrator.seedMissing();
+      accountSynchronizer.synchronize();
     } catch (IllegalStateException e) {
       return ResponseEntity.status(HttpStatus.CONFLICT).body(e.getMessage());
     } catch (Exception e) {

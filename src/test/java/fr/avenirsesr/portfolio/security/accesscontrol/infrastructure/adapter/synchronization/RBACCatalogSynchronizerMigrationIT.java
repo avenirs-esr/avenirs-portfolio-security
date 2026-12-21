@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -27,23 +27,23 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Covers the parts of {@link RBACCatalogSeeder} that {@code RBACCatalogSeederIT} (a full
- * empty-database run) does not exercise: migrating rows already persisted under their legacy PERM_*
- * name, refusing to reconcile an ambiguous catalog, and keeping a managed role's relations exactly
- * in sync (adding missing ones, removing obsolete ones without touching the permission row itself).
+ * Covers the parts of {@link RBACCatalogSynchronizer} that {@code RBACCatalogSynchronizerIT} (a
+ * full empty-database run) does not exercise: migrating rows already persisted under their legacy
+ * PERM_* name, refusing to reconcile an ambiguous catalog, and keeping a managed role's relations
+ * exactly in sync (adding missing ones, removing obsolete ones without touching the permission row
+ * itself).
  *
- * <p>{@code SeederRunner} now synchronizes the catalog unconditionally on every application startup
- * (see {@code SeederOrchestrator#synchronizeCatalog}), so by the time any test method here runs,
- * the shared Spring context has already fully migrated the catalog once. Each test wipes the
+ * <p>The catalog is synchronized on every application startup, so by the time any test method here
+ * runs, the shared Spring context has already fully migrated the catalog once. Each test wipes the
  * catalog tables first to reconstruct a genuine pre-migration (or conflicting) state independently
  * of that startup run.
  */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class RBACCatalogSeederMigrationIT {
+class RBACCatalogSynchronizerMigrationIT {
 
-  @Autowired private RBACCatalogSeeder rbacCatalogSeeder;
+  @Autowired private RBACCatalogSynchronizer rbacCatalogSynchronizer;
   @Autowired private RBACPermissionJpaRepository permissionJpaRepository;
   @Autowired private RBACRoleJpaRepository roleJpaRepository;
   @Autowired private RBACActionJpaRepository actionJpaRepository;
@@ -88,7 +88,7 @@ class RBACCatalogSeederMigrationIT {
       void setupWhen() {
         BddLogger.when("synchronizing the RBAC catalog");
 
-        rbacCatalogSeeder.seed();
+        rbacCatalogSynchronizer.synchronize();
       }
 
       @Test
@@ -138,7 +138,8 @@ class RBACCatalogSeederMigrationIT {
         BddLogger.when("synchronizing the RBAC catalog");
         BddLogger.then("it should fail explicitly instead of merging the two rows silently");
 
-        assertThrows(RBACCatalogSynchronizationException.class, rbacCatalogSeeder::seed);
+        assertThrows(
+            RBACCatalogSynchronizationException.class, rbacCatalogSynchronizer::synchronize);
       }
     }
   }
@@ -150,7 +151,7 @@ class RBACCatalogSeederMigrationIT {
     void setupGiven() {
       BddLogger.given("the RBAC catalog already synchronized once");
 
-      rbacCatalogSeeder.seed();
+      rbacCatalogSynchronizer.synchronize();
     }
 
     @Nested
@@ -172,7 +173,7 @@ class RBACCatalogSeederMigrationIT {
         studentRole.getPermissions().add(obsolete);
         roleJpaRepository.save(studentRole);
 
-        rbacCatalogSeeder.seed();
+        rbacCatalogSynchronizer.synchronize();
       }
 
       @Test
@@ -206,7 +207,7 @@ class RBACCatalogSeederMigrationIT {
             .removeIf(p -> p.getName().equals(EPermission.PERM_TRACE_CREATE_OWN.authority()));
         roleJpaRepository.save(portfolioRole);
 
-        rbacCatalogSeeder.seed();
+        rbacCatalogSynchronizer.synchronize();
       }
 
       @Test

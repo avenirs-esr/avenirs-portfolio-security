@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -34,17 +34,18 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
-class RBACAssignmentSeederTest {
+class RBACAssignmentSynchronizerTest {
 
   @Mock private PrincipalRepository principalRepository;
   @Mock private RBACRoleRepository roleRepository;
   @Mock private RBACAssignmentRepository assignmentRepository;
 
-  private RBACAssignmentSeeder seeder;
+  private RBACAssignmentSynchronizer seeder;
 
   @BeforeEach
   void setup() {
-    seeder = new RBACAssignmentSeeder(principalRepository, roleRepository, assignmentRepository);
+    seeder =
+        new RBACAssignmentSynchronizer(principalRepository, roleRepository, assignmentRepository);
   }
 
   private void givenSuperAdminLogins(String commaSeparatedLogins) {
@@ -96,7 +97,7 @@ class RBACAssignmentSeederTest {
       givenAllRolesExist();
       when(assignmentRepository.findByPrincipal("staffLogin")).thenReturn(List.of());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verifyAssigned(
           ERole.ROLE_STAFF,
@@ -115,7 +116,7 @@ class RBACAssignmentSeederTest {
       givenAllRolesExist();
       when(assignmentRepository.findByPrincipal("studentLogin")).thenReturn(List.of());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verifyAssigned(
           ERole.ROLE_STUDENT,
@@ -134,7 +135,7 @@ class RBACAssignmentSeederTest {
       givenAllRolesExist();
       when(assignmentRepository.findByPrincipal("bothLogin")).thenReturn(List.of());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verifyAssigned(ERole.ROLE_STUDENT, ERole.ROLE_STAFF);
     }
@@ -162,7 +163,7 @@ class RBACAssignmentSeederTest {
       givenAllRolesExist();
       when(assignmentRepository.findByPrincipal("admin.login")).thenReturn(List.of());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verifyAssigned(
           ERole.ROLE_SUPER_ADMIN,
@@ -182,7 +183,7 @@ class RBACAssignmentSeederTest {
       givenAllRolesExist();
       when(assignmentRepository.findByPrincipal("someone.else")).thenReturn(List.of());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verifyAssigned(ERole.ROLE_STUDENT);
     }
@@ -229,7 +230,7 @@ class RBACAssignmentSeederTest {
                               new RBACContext(null, null, null, Set.of())))
                   .toList());
 
-      seeder.seed();
+      seeder.synchronize();
 
       verify(assignmentRepository, times(0)).save(any());
     }

@@ -7,8 +7,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import fr.avenirsesr.portfolio.common.dataset.DatasetService;
 import fr.avenirsesr.portfolio.common.testutils.BddLogger;
-import fr.avenirsesr.portfolio.security.shared.infrastructure.adapter.seeder.SeederOrchestrator;
+import fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.synchronization.AccountSynchronizer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,8 @@ class SeedingAdminControllerIT {
   @Autowired private MockMvc mockMvc;
   @Autowired private SeedingAdminController controller;
 
-  @MockitoBean private SeederOrchestrator seederOrchestrator;
+  @MockitoBean private DatasetService datasetService;
+  @MockitoBean private AccountSynchronizer accountSynchronizer;
 
   @AfterEach
   void restoreToken() {
@@ -54,7 +56,7 @@ class SeedingAdminControllerIT {
 
       BddLogger.then("it should reset and seed the database");
       result.andExpect(status().isOk());
-      verify(seederOrchestrator).resetAndSeed();
+      verify(datasetService).reset();
     }
 
     @Test
@@ -66,7 +68,7 @@ class SeedingAdminControllerIT {
 
       BddLogger.then("it should be rejected without touching the database");
       result.andExpect(status().isForbidden());
-      verify(seederOrchestrator, never()).resetAndSeed();
+      verify(datasetService, never()).reset();
     }
 
     @Test
@@ -78,7 +80,7 @@ class SeedingAdminControllerIT {
 
       BddLogger.then("it should be rejected without touching the database");
       result.andExpect(status().isForbidden());
-      verify(seederOrchestrator, never()).resetAndSeed();
+      verify(datasetService, never()).reset();
     }
 
     @Test
@@ -92,15 +94,15 @@ class SeedingAdminControllerIT {
       BddLogger.then(
           "it should be rejected like any other forbidden call, without touching the database");
       result.andExpect(status().isForbidden());
-      verify(seederOrchestrator, never()).resetAndSeed();
+      verify(datasetService, never()).reset();
     }
 
     @Test
     void thenShouldReturnConflict_whenSeedingIsAlreadyRunning() throws Exception {
       BddLogger.given("a seeding already running");
       doThrow(new IllegalStateException("Security seeding already running"))
-          .when(seederOrchestrator)
-          .resetAndSeed();
+          .when(datasetService)
+          .reset();
 
       BddLogger.when("running the security reset and seeding");
       var result = mockMvc.perform(post(RESET_URL).header(HEADER, ADMIN_TOKEN));
@@ -114,7 +116,7 @@ class SeedingAdminControllerIT {
     @Test
     void thenShouldReturnInternalServerError_whenSeedingFails() throws Exception {
       BddLogger.given("a seeding that fails");
-      doThrow(new RuntimeException("boom")).when(seederOrchestrator).resetAndSeed();
+      doThrow(new RuntimeException("boom")).when(datasetService).reset();
 
       BddLogger.when("running the security reset and seeding");
       var result = mockMvc.perform(post(RESET_URL).header(HEADER, ADMIN_TOKEN));
@@ -136,8 +138,8 @@ class SeedingAdminControllerIT {
 
       BddLogger.then("it should seed the missing data without resetting the database");
       result.andExpect(status().isOk());
-      verify(seederOrchestrator).seedMissing();
-      verify(seederOrchestrator, never()).resetAndSeed();
+      verify(accountSynchronizer).synchronize();
+      verify(datasetService, never()).reset();
     }
 
     @Test
@@ -149,15 +151,15 @@ class SeedingAdminControllerIT {
 
       BddLogger.then("it should be rejected without touching the database");
       result.andExpect(status().isForbidden());
-      verify(seederOrchestrator, never()).seedMissing();
+      verify(accountSynchronizer, never()).synchronize();
     }
 
     @Test
     void thenShouldReturnConflict_whenSyncIsAlreadyRunning() throws Exception {
       BddLogger.given("a seeding already running");
       doThrow(new IllegalStateException("Security seeding already running"))
-          .when(seederOrchestrator)
-          .seedMissing();
+          .when(accountSynchronizer)
+          .synchronize();
 
       BddLogger.when("synchronizing the security seeding");
       var result = mockMvc.perform(post(SYNC_URL).header(HEADER, ADMIN_TOKEN));

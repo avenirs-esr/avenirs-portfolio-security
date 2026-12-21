@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.principal.infrastructure.adapter.synchronization;
 
 import fr.avenirsesr.portfolio.common.user.application.adapter.dto.ExternalUserDTO;
 import fr.avenirsesr.portfolio.common.user.domain.model.enums.EUserStatus;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class PrincipalSeeder {
+public class PrincipalSynchronizer {
 
   @Value("${seeder.principal.default-password}")
   private String defaultPassword;
@@ -53,7 +53,7 @@ public class PrincipalSeeder {
   private final PrincipalJpaRepository principalJpaRepository;
 
   @Transactional
-  public List<PrincipalEntity> seed() {
+  public List<PrincipalEntity> synchronize() {
     List<ExternalUserDTO> externalUsers = externalUserClient.getAll();
 
     List<PrincipalEntity> principalEntities =

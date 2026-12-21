@@ -1,6 +1,7 @@
-package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
 
 import fr.avenirsesr.portfolio.common.data.domain.model.enums.EUserCategory;
+import fr.avenirsesr.portfolio.common.dataset.ReferenceData;
 import fr.avenirsesr.portfolio.common.security.accesscontrol.domain.model.enums.ERole;
 import fr.avenirsesr.portfolio.security.accesscontrol.domain.model.RBACAssignment;
 import fr.avenirsesr.portfolio.security.accesscontrol.domain.model.RBACContext;
@@ -18,13 +19,16 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/** Gives each account the roles of its categories, and the configured ones ROLE_SUPER_ADMIN. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class RBACAssignmentSeeder {
+@Order(2)
+public class RBACAssignmentSynchronizer implements ReferenceData {
 
   private final PrincipalRepository principalRepository;
   private final RBACRoleRepository roleRepository;
@@ -33,8 +37,19 @@ public class RBACAssignmentSeeder {
   @Value("${seeder.rbac.super-admin-logins:}")
   private String superAdminLoginsProperty;
 
+  @Value("${seeder.enabled:false}")
+  private boolean datasetEnabled;
+
+  /** The accounts of the dataset come without role. */
+  @Override
+  public void initialize() {
+    if (datasetEnabled) {
+      synchronize();
+    }
+  }
+
   @Transactional
-  public void seed() {
+  public void synchronize() {
     Set<String> superAdminLogins = parseSuperAdminLogins();
     List<Principal> principals = principalRepository.findAll();
 
@@ -63,7 +78,7 @@ public class RBACAssignmentSeeder {
     warnOnUnmatchedSuperAdminLogins(superAdminLogins, principals);
 
     log.info(
-        "RBAC assignments seeded: {} student, {} staff, {} super-admin",
+        "RBAC assignments synchronized: {} student, {} staff, {} super-admin",
         studentCount,
         staffCount,
         superAdminCount);
