@@ -1,0 +1,4 @@
+src/main/resources/db/changelog/generated/changelog_2026-01-26__15-34-37.xml
+src/main/resources/db/changelog/generated/changelog_2026-05-11__09-03-58.xml
+src/main/resources/db/changelog/generated/changelog_2026-05-25__11-14-49.xml
+src/main/resources/db/changelog/generated/changelog_2026-08-13__16-33-01.xml

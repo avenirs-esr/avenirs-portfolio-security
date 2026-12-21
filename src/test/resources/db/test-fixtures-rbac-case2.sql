@@ -2,8 +2,8 @@
 INSERT INTO context (id, validity_start, validity_end)
 VALUES (
     '00000000-0000-0000-0000-000000000002',
-    DATEADD('DAY', -1, CURRENT_TIMESTAMP),
-    DATEADD('DAY', 1, CURRENT_TIMESTAMP)
+    CURRENT_TIMESTAMP - INTERVAL '1 day',
+    CURRENT_TIMESTAMP + INTERVAL '1 day'
 );
 
 INSERT INTO assignment (id, id_role, id_principal, id_scope, id_context)

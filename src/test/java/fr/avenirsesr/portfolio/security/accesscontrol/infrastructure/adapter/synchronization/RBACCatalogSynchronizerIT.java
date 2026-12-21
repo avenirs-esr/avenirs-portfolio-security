@@ -1,4 +1,4 @@
-package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.seeder;
+package fr.avenirsesr.portfolio.security.accesscontrol.infrastructure.adapter.synchronization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,9 +27,9 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
-class RBACCatalogSeederIT {
+class RBACCatalogSynchronizerIT {
 
-  @Autowired private RBACCatalogSeeder rbacCatalogSeeder;
+  @Autowired private RBACCatalogSynchronizer rbacCatalogSynchronizer;
 
   @Autowired private RBACRoleRepository roleRepository;
 
@@ -42,7 +42,7 @@ class RBACCatalogSeederIT {
     void setupGiven() {
       BddLogger.given("the RBAC catalog seeder backed by the ERole/EPermission enums");
 
-      rbacCatalogSeeder.seed();
+      rbacCatalogSynchronizer.synchronize();
     }
 
     @Nested
@@ -114,7 +114,7 @@ class RBACCatalogSeederIT {
                 .permissions()
                 .size();
 
-        rbacCatalogSeeder.seed();
+        rbacCatalogSynchronizer.synchronize();
 
         assertThat(permissionRepository.findAll()).hasSize(permissionCountBefore);
         assertThat(
